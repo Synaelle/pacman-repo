@@ -1,0 +1,70 @@
+name: repo
+
+# The pacman repository. Once a day it looks at the latest release of each app
+# in apps.json, and when one is new it makes the repository again and publishes
+# it as a release. pacman reads the latest release, which only becomes the
+# latest once all its files are there, so nobody sees half an update. Deleting
+# a bad release puts the one before back.
+#
+# Secret: PACMAN_KEY, the armored secret key of synaelle.asc, no passphrase.
+
+on:
+  schedule:
+    - cron: '47 3 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even when nothing changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  # to keep the schedule on, see the last step
+  actions: write
+
+concurrency:
+  group: repo
+  cancel-in-progress: false
+
+jobs:
+  repo:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: tools
+        timeout-minutes: 10
+        run: pacman -Syu --noconfirm --needed git github-cli jq
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: the repository, signed
+        env:
+          KEY: ${{ secrets.PACMAN_KEY }}
+          FORCE: ${{ inputs.force || false }}
+        run: |
+          set -euo pipefail
+          git config --system --add safe.directory '*'
+          [ -n "$KEY" ] || { echo "::error::PACMAN_KEY is needed"; exit 1; }
+          gpg --batch --quiet --import <<< "$KEY"
+          listed=
+          if [ "$FORCE" != true ] && gh release download -p state.json -O listed.json; then
+            listed=listed.json
+          fi
+          ./build.sh out $listed
+      - name: the release
+        run: |
+          set -euo pipefail
+          [ -e out/synaelle.db ] || exit 0
+          jq -r '.[] | "- \(.repo | sub(".*/"; "")) \(.tag | sub("^v"; ""))"' out/state.json > notes.md
+          version=$(date -u +%Y.%m.%d)-$GITHUB_RUN_NUMBER
+          gh release create "$version" out/* --latest --title "$version" --notes-file notes.md
+      # GitHub stops the schedule of a repository without commits for 60 days,
+      # enabling it again starts the count over
+      - name: the schedule
+        run: gh api -X PUT "repos/$GH_REPO/actions/workflows/repo.yml/enable"
