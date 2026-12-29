@@ -8,7 +8,7 @@
     "package": "^kde-taskbar-sync-[0-9.]+-[0-9]+-any\\.pkg\\.tar\\.zst$"
   },
   {
-    "repo": "Synaelle/synaelle-launcher",
-    "package": "^synaelle-launcher-[0-9.]+-[0-9]+-any\\.pkg\\.tar\\.zst$"
+    "repo": "Synaelle/faugus-launcher-se",
+    "package": "^faugus-launcher-se-[0-9.]+-[0-9]+-any\\.pkg\\.tar\\.zst$"
   }
 ]
