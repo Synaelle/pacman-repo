@@ -43,9 +43,10 @@ while IFS= read -r app; do
   gh release download "$(jq -r .tag <<< "$app")" -R "$(jq -r .repo <<< "$app")" -p "$name" -D "$work"
   digest=$(jq -r .digest <<< "$app")
   echo "${digest#sha256:}  $work/$name" | sha256sum -c --quiet
-  # Ficelle's release names its package like its other downloads
+  # Ficelle's release names its package like its other downloads. The epoch
+  # stays out, GitHub would turn its colon into a dot and pacman miss the file
   file=$(bsdtar -xOf "$work/$name" .PKGINFO |
-    awk -F ' = ' '{ v[$1] = $2 } END { print v["pkgname"] "-" v["pkgver"] "-" v["arch"] }').pkg.tar.zst
+    awk -F ' = ' '{ v[$1] = $2 } END { sub(/^[0-9]+:/, "", v["pkgver"]); print v["pkgname"] "-" v["pkgver"] "-" v["arch"] }').pkg.tar.zst
   mv "$work/$name" "$out/$file"
   gpg --batch --yes --local-user "$key" --detach-sign "$out/$file"
   # a signature people's pacman would refuse never gets published
