@@ -7,6 +7,7 @@ The Linux apps I make, for Arch Linux and the systems built on it, like CachyOS 
 | `ficelle` | [Ficelle](https://ficelle.synaelle.com), lightweight notes in Markdown |
 | `kde-taskbar-sync` | [The same pinned apps](https://github.com/Synaelle/kde-taskbar-sync) on every KDE Plasma taskbar |
 | `faugus-launcher-se` | [A game launcher](https://github.com/Synaelle/faugus-launcher-se), forked from Faugus |
+| `synaelle-launcher` | [A game launcher](https://github.com/Synaelle/synaelle-launcher) with launch options for every game |
 
 ## Setup
 
